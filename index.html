@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>动态浪漫圣诞树</title>
+    <style>
+        * { margin: 0; padding: 0; }
+        body {
+            background: #000;
+            overflow: hidden;
+            touch-action: none;
+        }
+        canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+        }
+        .title {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #fff;
+            font-size: 22px;
+            font-family: Arial, sans-serif;
+            text-shadow: 0 0 10px #ff69b4, 0 0 20px #ff69b4;
+            z-index: 10;
+        }
+    </style>
+</head>
+<body>
+    <div class="title">Merry Christmas 🎄</div>
+    <canvas id="christmasTree"></canvas>
+
+    <script>
+        // 获取画布和上下文
+        const canvas = document.getElementById('christmasTree');
+        const ctx = canvas.getContext('2d');
+        
+        // 适配屏幕大小
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        // 圣诞树参数
+        const treeCenterX = canvas.width / 2;
+        const treeBottomY = canvas.height * 0.8;
+        const treeHeight = canvas.height * 0.6;
+        const treeMaxWidth = treeHeight * 0.8;
+
+        // 雪花/粒子数组
+        let particles = [];
+        const particleCount = 150;
+
+        // 初始化粒子
+        function initParticles() {
+            particles = [];
+            for (let i = 0; i < particleCount; i++) {
+                particles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height - canvas.height,
+                    size: Math.random() * 3 + 1,
+                    speed: Math.random() * 2 + 0.5,
+                    color: `rgb(${255}, ${Math.floor(Math.random()*150+100)}, ${Math.floor(Math.random()*200+55)})` // 粉系配色
+                });
+            }
+        }
+
+        // 绘制圣诞树
+        function drawTree() {
+            // 树干
+            ctx.fillStyle = '#8B4513';
+            ctx.fillRect(
+                treeCenterX - 15,
+                treeBottomY,
+                30,
+                60
+            );
+
+            // 三层树冠（三角形，粉渐变）
+            const layerHeights = [treeHeight * 0.4, treeHeight * 0.3, treeHeight * 0.2];
+            const layerWidths = [treeMaxWidth, treeMaxWidth * 0.7, treeMaxWidth * 0.4];
+            const layerYOffsets = [0, layerHeights[0] * 0.8, (layerHeights[0] + layerHeights[1]) * 0.8];
+            const colors = ['#ff99cc', '#ff66cc', '#ff3399'];
+
+            for (let i = 0; i < 3; i++) {
+                ctx.beginPath();
+                ctx.moveTo(treeCenterX, treeBottomY - layerYOffsets[i] - layerHeights[i]); // 顶点
+                ctx.lineTo(treeCenterX - layerWidths[i]/2, treeBottomY - layerYOffsets[i]); // 左底点
+                ctx.lineTo(treeCenterX + layerWidths[i]/2, treeBottomY - layerYOffsets[i]); // 右底点
+                ctx.closePath();
+                ctx.fillStyle = colors[i];
+                ctx.shadowColor = colors[i];
+                ctx.shadowBlur = 15;
+                ctx.fill();
+            }
+
+            // 树顶星星
+            drawStar(
+                treeCenterX,
+                treeBottomY - layerYOffsets[0] - layerHeights[0] - 20,
+                20,
+                '#ffd700'
+            );
+        }
+
+        // 绘制五角星
+        function drawStar(x, y, size, color) {
+            ctx.beginPath();
+            for (let i = 0; i < 5; i++) {
+                ctx.lineTo(
+                    x + size * Math.sin((i * 0.8 * Math.PI)),
+                    y + size * Math.cos((i * 0.8 * Math.PI))
+                );
+                ctx.lineTo(
+                    x + size * 0.35 * Math.sin((i * 0.8 + 0.4) * Math.PI),
+                    y + size * 0.35 * Math.cos((i * 0.8 + 0.4) * Math.PI)
+                );
+            }
+            ctx.closePath();
+            ctx.fillStyle = color;
+            ctx.shadowColor = color;
+            ctx.shadowBlur = 20;
+            ctx.fill();
+        }
+
+        // 绘制粒子（雪花）
+        function drawParticles() {
+            particles.forEach(p => {
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fillStyle = p.color;
+                ctx.shadowColor = p.color;
+                ctx.shadowBlur = 8;
+                ctx.fill();
+
+                // 粒子下落
+                p.y += p.speed;
+                // 超出屏幕重置
+                if (p.y > canvas.height) {
+                    p.y = -10;
+                    p.x = Math.random() * canvas.width;
+                }
+            });
+        }
+
+        // 动画循环
+        function animate() {
+            // 清空画布（带半透明，保留拖影）
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = 'rgba(0,0,0,0.05)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            drawTree();
+            drawParticles();
+
+            requestAnimationFrame(animate);
+        }
+
+        // 初始化并启动动画
+        initParticles();
+        animate();
+
+        // 触摸/鼠标交互（旋转圣诞树视角）
+        let isDragging = false;
+        let dragStartX = 0;
+        let treeRotate = 0;
+
+        canvas.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            dragStartX = e.clientX;
+        });
+        canvas.addEventListener('touchstart', (e) => {
+            isDragging = true;
+            dragStartX = e.touches[0].clientX;
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (isDragging) {
+                treeRotate = (e.clientX - dragStartX) * 0.01;
+            }
+        });
+        window.addEventListener('touchmove', (e) => {
+            if (isDragging) {
+                treeRotate = (e.touches[0].clientX - dragStartX) * 0.01;
+            }
+        });
+
+        window.addEventListener('mouseup', () => isDragging = false);
+        window.addEventListener('touchend', () => isDragging = false);
+    </script>
+</body>
+</html>
